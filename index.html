@@ -21,22 +21,113 @@
       }
 
       .site-header {
+        position: relative;
         display: flex;
-        align-items: flex-start;
-        justify-content: flex-start;
-        padding: 32px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
       }
 
       .logo {
         display: block;
-        width: min(88vw, 960px);
+        width: 140px;
         height: auto;
+      }
+
+      .menu-button {
+        display: flex;
+        width: 40px;
+        height: 40px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .menu-button span {
+        display: block;
+        width: 24px;
+        height: 2px;
+        border-radius: 1px;
+        background: #222222;
+      }
+
+      .menu-panel {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 12px;
+        min-width: 160px;
+        padding: 14px 16px;
+        border: 1px solid #e2e4e9;
+        border-radius: 6px;
+        background: #ffffff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      }
+
+      .menu-panel p {
+        margin: 0;
+      }
+
+      .projects-button {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .project-list {
+        margin: 10px 0 0;
+        padding: 0 0 0 12px;
+        list-style: none;
+      }
+
+      .project-list li {
+        padding: 6px 0;
       }
     </style>
   </head>
   <body>
     <header class="site-header">
       <img class="logo" src="assets/jumper-bikes.png" alt="Jumper Bikes" />
+      <button class="menu-button" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu-panel">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
+        <button class="projects-button" id="projects-button" type="button" aria-expanded="false" aria-controls="project-list">
+          Projects
+        </button>
+        <ul class="project-list" id="project-list" hidden>
+          <li><a href="gitgames/index.html">gitgames</a></li>
+        </ul>
+      </nav>
     </header>
+    <script>
+      const menuButton = document.querySelector(".menu-button");
+      const menuPanel = document.querySelector("#menu-panel");
+      const projectsButton = document.querySelector("#projects-button");
+      const projectList = document.querySelector("#project-list");
+
+      menuButton.addEventListener("click", () => {
+        const isExpanded = menuButton.getAttribute("aria-expanded") === "true";
+        menuButton.setAttribute("aria-expanded", String(!isExpanded));
+        menuPanel.hidden = isExpanded;
+      });
+
+      projectsButton.addEventListener("click", () => {
+        const isExpanded = projectsButton.getAttribute("aria-expanded") === "true";
+        projectsButton.setAttribute("aria-expanded", String(!isExpanded));
+        projectList.hidden = isExpanded;
+      });
+    </script>
   </body>
 </html>
