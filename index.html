@@ -3,73 +3,139 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Jumper Bikes</title>
+    <meta name="theme-color" content="#f7f8f2" />
+    <meta name="description" content="Meet Jumper Bikes and explore the projects we're building." />
+    <title>Jumper Bikes | Ride into what's next</title>
     <style>
       :root {
         color-scheme: light;
-        font-family: Arial, sans-serif;
+        font-family: Inter, "Segoe UI", Arial, sans-serif;
+        color: #17241b;
+        background: #f7f8f2;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --green: #245c3b;
+        --green-dark: #193e2a;
+        --muted: #627066;
+        --line: #e2e7dd;
+        --paper: #fffefa;
       }
 
       * {
         box-sizing: border-box;
       }
 
+      html {
+        scroll-behavior: smooth;
+      }
+
       body {
+        min-width: 320px;
         margin: 0;
-        min-height: 100vh;
-        background: #ffffff;
+      }
+
+      a {
+        color: inherit;
       }
 
       .site-header {
         position: relative;
+        z-index: 2;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 8px 12px;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 14px 32px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        color: inherit;
+        text-decoration: none;
       }
 
       .logo {
         display: block;
-        width: 140px;
-        height: auto;
+        width: 70px;
+        height: 48px;
+        object-fit: cover;
+        object-position: center;
+        border-radius: 8px;
+      }
+
+      .brand-name {
+        font-size: 17px;
+        font-weight: 750;
+        letter-spacing: -0.04em;
+      }
+
+      .header-links {
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        margin-left: auto;
+        margin-right: 28px;
+      }
+
+      .header-links a,
+      .menu-panel a {
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .header-links a {
+        color: #415047;
+      }
+
+      .header-links a:hover,
+      .menu-panel a:hover {
+        color: var(--green);
       }
 
       .menu-button {
         display: flex;
-        width: 40px;
-        height: 40px;
+        width: 42px;
+        height: 42px;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 5px;
         padding: 0;
-        border: 0;
-        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: var(--paper);
         cursor: pointer;
       }
 
       .menu-button span {
         display: block;
-        width: 24px;
+        width: 17px;
         height: 2px;
         border-radius: 1px;
-        background: #222222;
+        background: var(--green-dark);
+      }
+
+      .menu-button:focus-visible,
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #8ebd91;
+        outline-offset: 3px;
       }
 
       .menu-panel {
         position: absolute;
-        top: calc(100% + 4px);
-        right: 12px;
-        min-width: 160px;
-        padding: 14px 16px;
-        border: 1px solid #e2e4e9;
-        border-radius: 6px;
-        background: #ffffff;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-      }
-
-      .menu-panel p {
-        margin: 0;
+        top: calc(100% - 2px);
+        right: 32px;
+        width: 220px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--paper);
+        box-shadow: 0 18px 40px #193e2a1c;
       }
 
       .projects-button {
@@ -79,38 +145,435 @@
         background: transparent;
         color: inherit;
         font: inherit;
+        font-size: 14px;
+        font-weight: 700;
         text-align: left;
         cursor: pointer;
       }
 
       .project-list {
-        margin: 10px 0 0;
-        padding: 0 0 0 12px;
+        display: grid;
+        gap: 10px;
+        margin: 14px 0 0;
+        padding: 14px 0 0 12px;
+        border-top: 1px solid var(--line);
         list-style: none;
       }
 
-      .project-list li {
-        padding: 6px 0;
+      .project-list[hidden] {
+        display: none;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1fr 0.92fr;
+        align-items: center;
+        gap: 56px;
+        max-width: 1240px;
+        min-height: 560px;
+        margin: 0 auto;
+        padding: 54px 32px 84px;
+      }
+
+      .eyebrow {
+        margin: 0 0 18px;
+        color: var(--green);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        max-width: 630px;
+        margin-bottom: 22px;
+        font-size: clamp(48px, 6vw, 78px);
+        font-weight: 760;
+        letter-spacing: -0.075em;
+        line-height: 0.99;
+      }
+
+      h1 span {
+        color: var(--green);
+      }
+
+      .hero-copy {
+        max-width: 490px;
+        margin-bottom: 30px;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.7;
+      }
+
+      .button-link {
+        display: inline-flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 21px;
+        border-radius: 999px;
+        background: var(--green);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background 160ms ease, transform 160ms ease;
+      }
+
+      .button-link:hover {
+        transform: translateY(-2px);
+        background: var(--green-dark);
+      }
+
+      .hero-art {
+        position: relative;
+        display: grid;
+        min-height: 360px;
+        place-items: center;
+        overflow: hidden;
+        border: 1px solid #e8ebdf;
+        border-radius: 28px;
+        background: #ffffff;
+        box-shadow: 0 24px 70px #193e2a12;
+      }
+
+      .hero-art::before,
+      .hero-art::after {
+        position: absolute;
+        width: 180px;
+        height: 180px;
+        border: 1px solid #dfe9d9;
+        border-radius: 50%;
+        content: "";
+      }
+
+      .hero-art::before {
+        top: -110px;
+        right: -60px;
+      }
+
+      .hero-art::after {
+        bottom: -132px;
+        left: -64px;
+        width: 240px;
+        height: 240px;
+      }
+
+      .hero-art img {
+        position: relative;
+        z-index: 1;
+        display: block;
+        width: 88%;
+        height: auto;
+        border-radius: 14px;
+      }
+
+      .content-section {
+        padding: 92px 32px;
+      }
+
+      .section-inner {
+        max-width: 1176px;
+        margin: 0 auto;
+      }
+
+      .about {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        background: #f0f3e9;
+      }
+
+      .about-grid {
+        display: grid;
+        grid-template-columns: 0.8fr 1.2fr;
+        gap: 72px;
+        align-items: start;
+      }
+
+      h2 {
+        margin-bottom: 16px;
+        font-size: clamp(32px, 4vw, 48px);
+        font-weight: 740;
+        letter-spacing: -0.06em;
+        line-height: 1.08;
+      }
+
+      .section-copy {
+        max-width: 620px;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.8;
+      }
+
+      .projects {
+        background: var(--paper);
+      }
+
+      .projects-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 32px;
+      }
+
+      .projects-heading h2 {
+        margin-bottom: 0;
+      }
+
+      .project-card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 290px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: #f7f8f2;
+      }
+
+      .project-card-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 40px;
+      }
+
+      .project-tag {
+        margin-bottom: 14px;
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .project-card h3 {
+        margin: 0 0 12px;
+        font-size: 30px;
+        letter-spacing: -0.05em;
+      }
+
+      .project-card p {
+        max-width: 430px;
+        margin-bottom: 22px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .text-link {
+        color: var(--green);
+        font-size: 14px;
+        font-weight: 750;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+      }
+
+      .project-card-art {
+        display: grid;
+        min-height: 270px;
+        place-items: center;
+        background: #dfe9d9;
+      }
+
+      .arcade-mark {
+        display: grid;
+        width: 150px;
+        height: 150px;
+        place-items: center;
+        border: 1px solid #ffffff85;
+        border-radius: 34px;
+        background: var(--green-dark);
+        box-shadow: 12px 12px 0 #245c3b2b;
+        color: #f3f5e8;
+        font-size: 60px;
+      }
+
+      .site-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 26px 32px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .footer-brand {
+        color: var(--green-dark);
+        font-weight: 750;
+      }
+
+      @media (max-width: 760px) {
+        .site-header {
+          padding: 12px 20px;
+        }
+
+        .header-links {
+          display: none;
+        }
+
+        .menu-panel {
+          right: 20px;
+        }
+
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 38px;
+          min-height: 0;
+          padding: 62px 20px 72px;
+        }
+
+        h1 {
+          max-width: 560px;
+          font-size: clamp(48px, 12vw, 72px);
+        }
+
+        .hero-art {
+          min-height: 280px;
+        }
+
+        .hero-art img {
+          width: 90%;
+        }
+
+        .content-section {
+          padding: 68px 20px;
+        }
+
+        .about-grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+
+        .projects-heading {
+          align-items: start;
+          flex-direction: column;
+        }
+
+        .project-card {
+          grid-template-columns: 1fr;
+        }
+
+        .project-card-copy {
+          padding: 30px;
+        }
+
+        .project-card-art {
+          min-height: 220px;
+        }
+
+        .site-footer {
+          padding: 22px 20px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+        }
       }
     </style>
   </head>
   <body>
     <header class="site-header">
-      <img class="logo" src="assets/jumper-bikes.png" alt="Jumper Bikes" />
+      <a class="brand" href="#home" aria-label="Jumper Bikes home">
+        <img class="logo" src="assets/jumper-bikes.png" alt="" />
+        <span class="brand-name">Jumper Bikes</span>
+      </a>
+      <nav class="header-links" aria-label="Main navigation">
+        <a href="#about">About</a>
+        <a href="#projects">Projects</a>
+      </nav>
       <button class="menu-button" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu-panel">
         <span></span>
         <span></span>
         <span></span>
       </button>
-      <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
+      <nav class="menu-panel" id="menu-panel" aria-label="More navigation" hidden>
         <button class="projects-button" id="projects-button" type="button" aria-expanded="false" aria-controls="project-list">
           Projects
         </button>
         <ul class="project-list" id="project-list" hidden>
-          <li><a href="gitgames/index.html">gitgames</a></li>
+          <li><a href="gitgames/index.html">GitGames</a></li>
         </ul>
       </nav>
     </header>
+
+    <main>
+      <section class="hero" id="home">
+        <div class="hero-content">
+          <p class="eyebrow">Welcome to Jumper Bikes</p>
+          <h1>Ride into <span>what's next.</span></h1>
+          <p class="hero-copy">
+            A little more adventure, a little more imagination, and room to enjoy the ride.
+            Welcome to Jumper Bikes.
+          </p>
+          <a class="button-link" href="#projects">Explore our projects</a>
+        </div>
+        <div class="hero-art">
+          <img src="assets/jumper-bikes.png" alt="Jumper Bikes rider illustration" />
+        </div>
+      </section>
+
+      <section class="content-section about" id="about">
+        <div class="section-inner about-grid">
+          <div>
+            <p class="eyebrow">A little about us</p>
+            <h2>Made for the joy of the journey.</h2>
+          </div>
+          <p class="section-copy">
+            Jumper Bikes is a place for good ideas and new adventures. Take a look around,
+            discover what we're working on, and find something fun to explore.
+          </p>
+        </div>
+      </section>
+
+      <section class="content-section projects" id="projects">
+        <div class="section-inner">
+          <div class="projects-heading">
+            <div>
+              <p class="eyebrow">What we're making</p>
+              <h2>Projects</h2>
+            </div>
+          </div>
+          <article class="project-card">
+            <div class="project-card-copy">
+              <span class="project-tag">Featured project</span>
+              <h3>GitGames</h3>
+              <p>
+                A retro arcade in your browser. Browse the game library, hunt for a hidden key,
+                and see what bonus game you can unlock.
+              </p>
+              <a class="text-link" href="gitgames/index.html">Explore GitGames <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="project-card-art" aria-hidden="true">
+              <div class="arcade-mark">✳</div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-brand">Jumper Bikes</span>
+      <span>Made for the joy of the journey.</span>
+    </footer>
+
     <script>
       const menuButton = document.querySelector(".menu-button");
       const menuPanel = document.querySelector("#menu-panel");
