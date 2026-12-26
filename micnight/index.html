@@ -129,7 +129,7 @@
           <div class="lyrics" id="lyrics" aria-live="polite">We made this night for everyone</div>
           <div class="player" id="player">
             <audio id="audioPlayer" controls preload="metadata" hidden></audio>
-            <iframe class="soundcloud-player" id="soundcloudPlayer" title="SoundCloud player for selected track" loading="lazy" referrerpolicy="no-referrer" allow="autoplay" hidden></iframe>
+            <iframe class="soundcloud-player" id="soundcloudPlayer" title="SoundCloud player for selected track" loading="lazy" allow="autoplay" hidden></iframe>
             <p class="status" id="trackStatus">Original demo backing · no licensed catalog required</p>
           </div>
           <div class="transport" id="transport">
@@ -175,7 +175,7 @@
             <input id="soundcloudUrl" type="url" placeholder="https://soundcloud.com/artist/track" autocomplete="url">
             <button class="secondary" id="loadSoundCloud" disabled>Load SoundCloud player</button>
             <button class="secondary" id="restoreDemo" hidden>Use original demo track</button>
-            <p class="soundcloud-note" id="soundcloudStatus" aria-live="polite">Public tracks or sets only. SoundCloud loads after you click; its privacy practices apply. Lyrics and playback are not synced to room members.</p>
+            <p class="soundcloud-note" id="soundcloudStatus" aria-live="polite">After loading, press Play inside the SoundCloud player. Use a public track or set with embedding enabled. SoundCloud's privacy practices apply; lyrics and playback are not synced to room members.</p>
           </div>
           <div class="pairing">
             <div id="qr" aria-label="QR code for room invite"></div>
@@ -188,7 +188,7 @@
   <script src="qrcode.min.js"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
-    const state = { room:"", participant:"", mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, audioSource:"demo", mic:null, scores:{}, backingTimer:null, backingSource:null, fileUrl:null };
+    const state = { room:"", participant:"", mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, audioSource:"demo", mic:null, scores:{}, backingTimer:null, backingSource:null, fileUrl:null, soundCloudApiPromise:null, soundCloudWidget:null, soundCloudReadyTimer:null };
     const lyrics = [
       [0,"We made this night for everyone"],
       [8,"Step up close and sing it proud"],
@@ -513,6 +513,9 @@
       $("#soundcloudPlayer").removeAttribute("src");
       $("#soundcloudPlayer").hidden = true;
       $("#transport").hidden = false;
+      clearTimeout(state.soundCloudReadyTimer);
+      state.soundCloudWidget = null;
+      $("#loadSoundCloud").disabled = !getSoundCloudUrl($("#soundcloudUrl").value);
       const file = $("#audioFile").files[0];
       const audio = $("#audioPlayer");
       if (!file) {
@@ -550,20 +553,37 @@
         return "";
       }
     }
+    function loadSoundCloudWidgetApi() {
+      if (window.SC?.Widget) return Promise.resolve();
+      if (state.soundCloudApiPromise) return state.soundCloudApiPromise;
+      state.soundCloudApiPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://w.soundcloud.com/player/api.js";
+        script.async = true;
+        script.onload = () => window.SC?.Widget
+          ? resolve()
+          : reject(new Error("SoundCloud's player controls did not load."));
+        script.onerror = () => reject(new Error("Could not connect to SoundCloud. Check your connection or content blocker."));
+        document.head.appendChild(script);
+      });
+      return state.soundCloudApiPromise;
+    }
     $("#soundcloudUrl").addEventListener("input", () => {
       const validUrl = getSoundCloudUrl($("#soundcloudUrl").value);
       $("#loadSoundCloud").disabled = !validUrl;
       $("#soundcloudStatus").textContent = validUrl
-        ? "Ready to load. SoundCloud playback stays in its player; lyrics are not synchronized."
+        ? "Load the player, then press Play inside it. Playback stays in that player; lyrics are not synchronized."
         : "Paste an HTTPS SoundCloud track or set link. The player loads only after you click.";
     });
-    $("#loadSoundCloud").addEventListener("click", () => {
+    $("#loadSoundCloud").addEventListener("click", async () => {
       const url = getSoundCloudUrl($("#soundcloudUrl").value);
       if (!url) return;
       if (state.started) stopSong(false);
       stopBackingTrack();
       state.started = false;
       clearInterval(state.timer);
+      clearTimeout(state.soundCloudReadyTimer);
+      state.soundCloudWidget = null;
       if (state.fileUrl) URL.revokeObjectURL(state.fileUrl);
       state.fileUrl = null;
       $("#audioFile").value = "";
@@ -571,30 +591,79 @@
       $("#audioPlayer").hidden = true;
       $("#transport").hidden = true;
       state.audioSource = "soundcloud";
+      $("#loadSoundCloud").disabled = true;
+      $("#trackStatus").textContent = "Connecting to SoundCloud…";
+      status("Loading SoundCloud's official player controls…");
+      $("#player").scrollIntoView({ behavior: "smooth", block: "center" });
       const widgetUrl = new URL("https://w.soundcloud.com/player/");
       widgetUrl.searchParams.set("url", url);
       widgetUrl.searchParams.set("auto_play", "false");
       widgetUrl.searchParams.set("show_artwork", "true");
       widgetUrl.searchParams.set("show_comments", "false");
       widgetUrl.searchParams.set("color", "#245c3b");
-      $("#soundcloudPlayer").src = widgetUrl.toString();
-      $("#soundcloudPlayer").hidden = false;
-      $("#songTitle").textContent = "SoundCloud selection";
-      $("#lyrics").textContent = "Lyrics for SoundCloud tracks are not displayed in MicNight.";
-      $("#trackStatus").textContent = "SoundCloud player loaded. Its privacy practices apply; playback stays in this tab.";
-      $("#restoreDemo").hidden = false;
-      status("Use the SoundCloud player's controls. MicNight does not stream this audio to other participants.");
+      try {
+        await loadSoundCloudWidgetApi();
+        const player = $("#soundcloudPlayer");
+        player.loading = "eager";
+        player.hidden = false;
+        player.src = widgetUrl.toString();
+        player.scrollIntoView({ behavior: "smooth", block: "center" });
+        const widget = window.SC.Widget(player);
+        const events = window.SC.Widget.Events;
+        state.soundCloudWidget = widget;
+        widget.bind(events.READY, () => {
+          if (state.soundCloudWidget !== widget || state.audioSource !== "soundcloud") return;
+          clearTimeout(state.soundCloudReadyTimer);
+          $("#trackStatus").textContent = "Player loaded. Press Play inside the SoundCloud player; audio stays in this tab.";
+          status("Press Play inside the SoundCloud player.");
+        });
+        widget.bind(events.PLAY, () => {
+          if (state.soundCloudWidget === widget) {
+            $("#trackStatus").textContent = "Playing in SoundCloud's player.";
+            status("Playing in SoundCloud's player.");
+          }
+        });
+        widget.bind(events.ERROR, () => {
+          if (state.soundCloudWidget !== widget) return;
+          clearTimeout(state.soundCloudReadyTimer);
+          $("#trackStatus").textContent = "SoundCloud could not play this link.";
+          status("This track may be private, unavailable in your region, or have embedding disabled. Try a public embeddable track.");
+          $("#loadSoundCloud").disabled = false;
+        });
+        state.soundCloudReadyTimer = setTimeout(() => {
+          if (state.soundCloudWidget === widget) {
+            $("#trackStatus").textContent = "SoundCloud is taking longer than expected to load.";
+            status("If the player remains blank, check your connection/content blocker and confirm the track allows embedding.");
+            $("#loadSoundCloud").disabled = false;
+          }
+        }, 15000);
+        $("#songTitle").textContent = "SoundCloud selection";
+        $("#lyrics").textContent = "Lyrics for SoundCloud tracks are not displayed in MicNight.";
+        $("#restoreDemo").hidden = false;
+      } catch (error) {
+        state.soundCloudApiPromise = null;
+        state.audioSource = "demo";
+        $("#soundcloudPlayer").removeAttribute("src");
+        $("#soundcloudPlayer").hidden = true;
+        $("#transport").hidden = false;
+        $("#loadSoundCloud").disabled = false;
+        $("#trackStatus").textContent = "SoundCloud player could not be initialized.";
+        status(error.message);
+      }
     });
     $("#restoreDemo").addEventListener("click", () => {
       $("#soundcloudPlayer").removeAttribute("src");
       $("#soundcloudPlayer").hidden = true;
       $("#transport").hidden = false;
+      clearTimeout(state.soundCloudReadyTimer);
+      state.soundCloudWidget = null;
       $("#restoreDemo").hidden = true;
       state.audioSource = "demo";
       state.elapsed = 0;
       $("#songTitle").textContent = "Keep on Jumping — Demo";
       $("#lyrics").textContent = lyrics[0][1];
       $("#trackStatus").textContent = "Original demo backing · no licensed catalog required";
+      $("#loadSoundCloud").disabled = !getSoundCloudUrl($("#soundcloudUrl").value);
       status("Original demo track ready.");
     });
     $("#audioPlayer").addEventListener("timeupdate", () => {
