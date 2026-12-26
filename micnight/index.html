@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17241b">
+  <title>MicNight — Jumper Bikes</title>
+  <style>
+    :root { color-scheme: light; --green:#245c3b; --green-dark:#193e2a; --paper:#fffefa; --cream:#f7f8f2; --muted:#627066; --line:#dfe6da; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; font-family:Inter,"Segoe UI",Arial,sans-serif; color:#17241b; background:var(--cream); }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    a { color:inherit; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; max-width:1180px; margin:auto; padding:16px 24px; }
+    .brand { display:flex; align-items:center; gap:10px; color:inherit; font-weight:800; text-decoration:none; }
+    .brand-mark { display:grid; width:42px; height:42px; place-items:center; border-radius:50%; background:var(--green); color:white; }
+    .back { color:var(--muted); font-size:14px; text-decoration:none; }
+    main { max-width:1180px; margin:auto; padding:20px 24px 60px; }
+    .hero { display:grid; grid-template-columns:1.1fr .9fr; gap:28px; align-items:stretch; }
+    .panel { border:1px solid var(--line); border-radius:22px; background:var(--paper); box-shadow:0 20px 60px #193e2a10; }
+    .intro { padding:38px; background:linear-gradient(135deg,#f0f4e9,var(--paper)); }
+    .eyebrow { margin:0 0 12px; color:var(--green); font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    h1 { margin:0 0 12px; font-size:clamp(44px,7vw,72px); line-height:.95; letter-spacing:-.07em; }
+    h1 span { color:var(--green); }
+    .intro p { max-width:580px; color:var(--muted); line-height:1.7; }
+    .room-card { padding:24px; display:flex; flex-direction:column; justify-content:center; }
+    .room-card h2 { margin:0 0 16px; }
+    .room-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .primary,.secondary { min-height:46px; border-radius:999px; border:1px solid var(--green); font-weight:750; }
+    .primary { background:var(--green); color:white; }
+    .secondary { background:white; color:var(--green); }
+    .join-row { display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:12px; }
+    input { min-height:46px; width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:white; text-transform:uppercase; }
+    .privacy { margin:12px 0 0; color:var(--muted); font-size:12px; line-height:1.5; }
+    .room { display:none; margin-top:24px; }
+    .room.active { display:block; }
+    .room-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px; }
+    .room-code { font-size:28px; letter-spacing:.16em; }
+    .participants { color:var(--muted); font-size:14px; }
+    .stage-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(260px,.45fr); gap:16px; }
+    .stage { min-height:440px; padding:28px; display:flex; flex-direction:column; justify-content:center; text-align:center; background:radial-gradient(circle at top,#dfeadb,#fffefa 68%); }
+    .mode-tabs { display:flex; justify-content:center; gap:8px; margin-bottom:18px; }
+    .mode-tab { min-height:38px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:white; color:var(--muted); font-weight:700; }
+    .mode-tab.active { border-color:var(--green); background:var(--green); color:white; }
+    .song-title { margin:0 0 16px; font-size:20px; }
+    .lyrics { min-height:150px; display:grid; align-content:center; font-size:clamp(24px,4vw,42px); font-weight:800; letter-spacing:-.04em; line-height:1.25; }
+    .controls { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:18px; }
+    .controls button { min-height:42px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:white; font-weight:700; }
+    .controls .danger { color:#8a2e25; }
+    .mic-meter { display:flex; align-items:center; justify-content:center; gap:8px; width:min(280px,100%); margin:12px auto 0; color:var(--muted); font-size:12px; }
+    .mic-meter progress { width:160px; height:10px; accent-color:var(--green); }
+    .player { width:min(560px,100%); margin:16px auto 0; }
+    .player audio { width:100%; }
+    .transport { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+    .transport button { min-height:42px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:white; font-weight:700; }
+    .transport .danger { color:#8a2e25; }
+    .side { padding:18px; }
+    .side h3 { margin:0 0 12px; }
+    .queue { min-height:150px; margin:0 0 14px; padding:0; list-style:none; }
+    .queue li { padding:10px 0; border-bottom:1px solid var(--line); }
+    .field { margin:10px 0; }
+    .field label { display:block; margin-bottom:6px; color:var(--muted); font-size:12px; font-weight:700; }
+    .field input { text-transform:none; }
+    .pairing { margin-top:16px; display:grid; grid-template-columns:140px 1fr; gap:14px; align-items:center; }
+    .pairing[hidden] { display:none; }
+    #qr { width:140px; height:140px; padding:8px; border:1px solid var(--line); border-radius:12px; background:white; }
+    #qr img,#qr canvas { width:124px!important; height:124px!important; }
+    .pairing-copy { color:var(--muted); font-size:13px; line-height:1.6; }
+    .battle { display:none; }
+    .battle.active { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .score-card { padding:12px; border:1px solid var(--line); border-radius:14px; background:white; }
+    .score-card strong { display:block; font-size:26px; color:var(--green); }
+    .battle-controls { margin-top:10px; }
+    .battle-controls input { margin:8px 0; }
+    .status { min-height:20px; color:var(--muted); font-size:13px; }
+    @media(max-width:820px) {
+      .hero,.stage-grid { grid-template-columns:1fr; }
+      .room-header { align-items:flex-start; flex-direction:column; }
+      .pairing { grid-template-columns:1fr; }
+      #qr { margin:auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">MIC</span><span>MicNight</span></a>
+    <a class="back" href="../">← Back to Jumper Bikes</a>
+  </header>
+  <main>
+    <section class="hero" id="lobby">
+      <div class="panel intro">
+        <p class="eyebrow">Jumper Bikes original</p>
+        <h1>Take the <span>mic.</span></h1>
+        <p>Sing solo or open a room with an opt-in code or QR invite. No account, paid API, device fingerprint, or remote media upload is used. Static hosting has no signaling server, so room controls sync only between tabs in the same browser.</p>
+      </div>
+      <div class="panel room-card">
+        <h2>Start or join a room</h2>
+        <div class="room-actions">
+          <button class="primary" id="soloRoom">Sing solo</button>
+          <button class="secondary" id="createRoom">Host a room</button>
+          <button class="secondary" id="copyRoom">Copy invite</button>
+        </div>
+        <div class="join-row">
+          <input id="roomInput" maxlength="6" aria-label="Room code" placeholder="ROOM CODE" autocomplete="off">
+          <button class="secondary" id="joinRoom">Join</button>
+        </div>
+        <p class="status" id="lobbyStatus" aria-live="polite"></p>
+        <p class="privacy">Microphone and local media stay on your device. Joining is opt-in by code or QR; this static version syncs room controls between tabs in the same browser only.</p>
+      </div>
+    </section>
+
+    <section class="room panel" id="room">
+      <div class="room-header">
+        <div><span class="eyebrow">Current room</span><div class="room-code" id="roomCode"></div></div>
+        <div class="participants" id="participants">1 participant</div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage panel">
+          <div class="mode-tabs" aria-label="MicNight mode">
+            <button class="mode-tab active" data-mode="karaoke">Solo karaoke</button>
+            <button class="mode-tab" data-mode="battle">Battle</button>
+          </div>
+          <h2 class="song-title" id="songTitle">Keep on Jumping — Demo</h2>
+          <div class="lyrics" id="lyrics" aria-live="polite">We made this night for everyone</div>
+          <div class="player" id="player">
+            <audio id="audioPlayer" controls preload="metadata" hidden></audio>
+            <p class="status" id="trackStatus">Original demo backing · no licensed catalog required</p>
+          </div>
+          <div class="transport">
+            <button id="startSong">Play</button>
+            <button id="pauseSong" disabled>Pause</button>
+            <button id="stopSong" class="danger">Stop</button>
+          </div>
+          <div class="controls">
+            <button id="micButton">Enable microphone</button>
+          </div>
+          <label class="mic-meter" for="micLevel">Mic level <progress id="micLevel" max="100" value="0"></progress></label>
+          <div class="battle" id="battle">
+            <div class="score-card"><span>Challenger</span><strong id="challengerScore">--</strong></div>
+            <div class="score-card"><span>Finale</span><strong id="finaleScore">--</strong></div>
+          </div>
+          <div class="battle-controls" id="battleControls" hidden>
+            <label for="scoreRange">Your battle score</label>
+            <input id="scoreRange" type="range" min="0" max="100" value="50">
+            <button class="secondary" id="submitScore">Submit score</button>
+          </div>
+          <p class="status" id="status" aria-live="polite"></p>
+        </div>
+        <aside class="side panel">
+          <h3>Song queue</h3>
+          <ul class="queue" id="queue">
+            <li>Keep on Jumping — Demo</li>
+          </ul>
+          <div class="field">
+            <label for="singerName">Display name (optional)</label>
+            <input id="singerName" maxlength="24" placeholder="Room participant">
+          </div>
+          <div class="field">
+            <label for="songName">Add a song name</label>
+            <input id="songName" maxlength="40" placeholder="Song or original name">
+          </div>
+          <button class="secondary" id="addSong">Add to queue</button>
+          <div class="field">
+            <label for="audioFile">Load your own backing audio (optional)</label>
+            <input id="audioFile" type="file" accept="audio/*">
+          </div>
+          <div class="pairing">
+            <div id="qr" aria-label="QR code for room invite"></div>
+            <div class="pairing-copy"><strong>Invite with QR or code</strong><br><span id="inviteCode"></span><br><button class="secondary" id="copyCode" style="min-height:34px;margin-top:8px;padding:0 10px">Copy code</button><br><small>Room control sync is same-browser only; audio and microphone are always local.</small></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="qrcode.min.js"></script>
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const state = { room:"", participant:"", mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, mic:null, scores:{}, backingTimer:null, backingSource:null, fileUrl:null };
+    const lyrics = [
+      [0,"We made this night for everyone"],
+      [8,"Step up close and sing it proud"],
+      [16,"Every voice can join the chorus"],
+      [24,"Keep on jumping, sing out loud"],
+      [32,"Round one is yours to own"],
+      [40,"Round two will light the stage"],
+      [48,"Together now, one bright refrain"],
+      [56,"Keep on jumping through the night"]
+    ];
+
+    function randomRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const bytes = new Uint8Array(6);
+      crypto.getRandomValues(bytes);
+      return [...bytes].map(b => chars[b % chars.length]).join("");
+    }
+
+    function randomParticipant() {
+      return "P-" + [...crypto.getRandomValues(new Uint8Array(5))].map(b => b.toString(16).padStart(2,"0")).join("");
+    }
+
+    function roomUrl(room) {
+      const url = new URL(location.href);
+      url.searchParams.set("room", room);
+      return url.toString();
+    }
+
+    function enterRoom(room, solo = false) {
+      room = room.toUpperCase().trim();
+      if (!/^[A-Z2-9]{6}$/.test(room)) { status("Use a 6-character room code."); return; }
+      state.room = room;
+      state.solo = solo;
+      state.participant = randomParticipant();
+      history.replaceState({}, "", solo ? location.pathname : roomUrl(room));
+      $("#room").classList.add("active");
+      $("#lobby").style.display = "none";
+      $("#roomCode").textContent = solo ? "SOLO SESSION" : room;
+      $("#inviteCode").textContent = room;
+      document.querySelector(".pairing").hidden = solo;
+      $("#participants").textContent = solo ? "Solo karaoke" : "1 participant";
+      setupChannel();
+      if (!solo) {
+        broadcast({ type:"join", participant:state.participant, name:$("#singerName").value.trim() || "Room participant" });
+        renderQr();
+      }
+      status(solo ? "Solo session ready. Your session stays on this device." : "Room ready. Invite someone with the QR code or room code.");
+    }
+
+    function setupChannel() {
+      if (state.channel) state.channel.close();
+      if (state.storageListener) window.removeEventListener("storage", state.storageListener);
+      if (state.solo) { state.channel = null; return; }
+      state.channel = "BroadcastChannel" in window ? new BroadcastChannel("micnight-room-" + state.room) : null;
+      if (state.channel) state.channel.onmessage = (event) => receive(event.data);
+      state.storageListener = (event) => {
+        if (event.key !== "micnight-sync-" + state.room || !event.newValue) return;
+        try { receive(JSON.parse(event.newValue)); } catch {}
+      };
+      window.addEventListener("storage", state.storageListener);
+    }
+
+    function broadcast(message) {
+      if (!state.channel || state.solo) return;
+      const envelope = { ...message, sender:state.participant };
+      if (state.channel) {
+        state.channel.postMessage(envelope);
+        return;
+      }
+      try {
+        const key = "micnight-sync-" + state.room;
+        localStorage.setItem(key, JSON.stringify(envelope));
+        localStorage.removeItem(key);
+      } catch {}
+    }
+
+    function receive(message) {
+      if (!message || message.sender === state.participant) return;
+      if (message.type === "join") {
+        state.peers.set(message.sender, message.name || "Room participant");
+        updateParticipants();
+        broadcast({ type:"presence", name:$("#singerName").value.trim() || "Room participant" });
+      } else if (message.type === "presence") {
+        state.peers.set(message.sender, message.name || "Room participant");
+        updateParticipants();
+      } else if (message.type === "mode") {
+        if (message.mode === "karaoke" || message.mode === "battle") setMode(message.mode, false);
+      } else if (message.type === "score") {
+        const score = Number(message.score);
+        if (Number.isFinite(score) && score >= 0 && score <= 100) {
+          state.scores[message.sender] = score;
+          renderScores();
+        }
+      } else if (message.type === "song") {
+        $("#songTitle").textContent = message.song;
+      } else if (message.type === "start") {
+        startSong(false);
+      } else if (message.type === "pause") {
+        pauseSong(false);
+      } else if (message.type === "stop") {
+        stopSong(false);
+      }
+    }
+
+    function updateParticipants() {
+      const count = 1 + state.peers.size;
+      $("#participants").textContent = count + (count === 1 ? " participant" : " participants");
+    }
+
+    function status(text) {
+      $("#status").textContent = text;
+      $("#lobbyStatus").textContent = text;
+    }
+
+    function renderQr() {
+      const node = $("#qr");
+      node.replaceChildren();
+      new QRCode(node, { text:roomUrl(state.room), width:124, height:124, correctLevel:QRCode.CorrectLevel.M });
+    }
+
+    async function copyInvite() {
+      if (!state.room) enterRoom(randomRoomCode());
+      if (!state.room || state.solo) return;
+      try {
+        await navigator.clipboard.writeText(roomUrl(state.room));
+        status("Invite link copied.");
+      } catch {
+        status("Clipboard access is unavailable. Share the QR code or room code instead.");
+      }
+    }
+
+    function setMode(mode, sync) {
+      state.mode = mode;
+      document.querySelectorAll(".mode-tab").forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
+      $("#battle").classList.toggle("active", mode === "battle");
+      $("#battleControls").hidden = mode !== "battle";
+      if (sync) broadcast({ type:"mode", mode });
+    }
+
+    function createAudioContext() {
+      if (state.audio) return state.audio;
+      state.audio = new (window.AudioContext || window.webkitAudioContext)();
+      return state.audio;
+    }
+
+    async function startBackingTrack() {
+      const file = $("#audioFile").files[0];
+      if (file) {
+        $("#audioPlayer").hidden = false;
+        await $("#audioPlayer").play();
+        return;
+      }
+      const context = createAudioContext();
+      await context.resume();
+      const output = context.createGain();
+      output.gain.value = .08;
+      output.connect(context.destination);
+      const notes = [261.63,329.63,392,329.63,440,392,329.63,293.66];
+      let index = 0;
+      state.backingTimer = setInterval(() => {
+        const oscillator = context.createOscillator();
+        oscillator.type = "triangle";
+        oscillator.frequency.value = notes[index++ % notes.length];
+        oscillator.connect(output);
+        oscillator.start();
+        oscillator.stop(context.currentTime + .38);
+      }, 500);
+    }
+
+    function stopBackingTrack() {
+      clearInterval(state.backingTimer);
+      state.backingTimer = null;
+      if (state.backingSource) { try { state.backingSource.stop(); } catch {} state.backingSource = null; }
+      $("#audioPlayer").pause();
+    }
+
+    async function startSong(sync = true) {
+      if (!state.room) return;
+      if (state.started) return;
+      state.started = true;
+      if ($("#audioPlayer").src) state.elapsed = $("#audioPlayer").currentTime;
+      else if (state.elapsed === 0) state.elapsed = 0;
+      try {
+        await startBackingTrack();
+      } catch {
+        state.started = false;
+        status("Playback could not start. Choose another local audio file or use the demo.");
+        return;
+      }
+      $("#startSong").disabled = true;
+      $("#pauseSong").disabled = false;
+      clearInterval(state.timer);
+      state.timer = setInterval(() => {
+        if (!$("#audioPlayer").src) state.elapsed++;
+        const line = [...lyrics].reverse().find(item => state.elapsed >= item[0]);
+        if (line) $("#lyrics").textContent = line[1];
+        if (state.elapsed >= 64) stopSong(sync);
+      }, 1000);
+      status(state.mode === "battle" ? "Battle round started." : "Karaoke started.");
+      if (sync) broadcast({ type:"start" });
+    }
+
+    function pauseSong(sync = true) {
+      if (!state.started) return;
+      state.started = false;
+      clearInterval(state.timer);
+      stopBackingTrack();
+      $("#startSong").disabled = false;
+      $("#pauseSong").disabled = true;
+      status("Paused.");
+      if (sync) broadcast({ type:"pause" });
+    }
+
+    function stopSong(sync = true) {
+      state.started = false;
+      clearInterval(state.timer);
+      stopBackingTrack();
+      state.elapsed = 0;
+      if ($("#audioPlayer").src) $("#audioPlayer").currentTime = 0;
+      $("#lyrics").textContent = "We made this night for everyone";
+      $("#startSong").disabled = false;
+      $("#pauseSong").disabled = true;
+      status("Stopped.");
+      if (sync) broadcast({ type:"stop" });
+    }
+
+    async function enableMic() {
+      if (state.mic) {
+        state.mic.stream.getTracks().forEach(track => track.stop());
+        cancelAnimationFrame(state.mic.frame);
+        state.mic = null;
+        $("#micLevel").value = 0;
+        $("#micButton").textContent = "Enable microphone";
+        status("Microphone disabled.");
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) { status("Microphone access is not available in this browser."); return; }
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+        const context = createAudioContext();
+        await context.resume();
+        const source = context.createMediaStreamSource(stream);
+        const analyser = context.createAnalyser();
+        const samples = new Uint8Array(analyser.fftSize);
+        source.connect(analyser);
+        const meter = () => {
+          analyser.getByteTimeDomainData(samples);
+          let sum = 0;
+          for (const sample of samples) {
+            const amplitude = (sample - 128) / 128;
+            sum += amplitude * amplitude;
+          }
+          $("#micLevel").value = Math.min(100, Math.round(Math.sqrt(sum / samples.length) * 180));
+          state.mic.frame = requestAnimationFrame(meter);
+        };
+        state.mic = { stream, frame:requestAnimationFrame(meter) };
+        $("#micButton").textContent = "Disable microphone";
+        status("Microphone level is shown locally and is not transmitted.");
+      } catch (error) {
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        status(error.name === "NotAllowedError" ? "Microphone permission was not granted." : "Microphone could not be started in this browser.");
+      }
+    }
+
+    function renderScores() {
+      const ids = Object.keys(state.scores);
+      $("#challengerScore").textContent = state.scores[state.participant] ?? "--";
+      const opponent = ids.find(id => id !== state.participant);
+      $("#finaleScore").textContent = opponent ? state.scores[opponent] : "--";
+    }
+
+    $("#soloRoom").addEventListener("click", () => enterRoom(randomRoomCode(), true));
+    $("#createRoom").addEventListener("click", () => enterRoom(randomRoomCode()));
+    $("#joinRoom").addEventListener("click", () => enterRoom($("#roomInput").value));
+    $("#roomInput").addEventListener("input", event => event.target.value = event.target.value.toUpperCase().replace(/[^A-Z2-9]/g,""));
+    $("#copyRoom").addEventListener("click", copyInvite);
+    $("#copyCode").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(state.room);
+        status("Room code copied.");
+      } catch {
+        status("Clipboard access is unavailable. Share the code shown above.");
+      }
+    });
+    document.querySelectorAll(".mode-tab").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode, true)));
+    $("#startSong").addEventListener("click", () => startSong());
+    $("#pauseSong").addEventListener("click", () => pauseSong());
+    $("#stopSong").addEventListener("click", () => stopSong());
+    $("#micButton").addEventListener("click", enableMic);
+    $("#submitScore").addEventListener("click", () => {
+      const score = Number($("#scoreRange").value);
+      state.scores[state.participant] = score;
+      broadcast({ type:"score", score });
+      renderScores();
+    });
+    $("#addSong").addEventListener("click", () => {
+      const name = $("#songName").value.trim();
+      if (!name) return;
+      const item = document.createElement("li");
+      item.textContent = name;
+      $("#queue").appendChild(item);
+      $("#songTitle").textContent = name;
+      $("#songName").value = "";
+      broadcast({ type:"song", song:name });
+    });
+    $("#singerName").addEventListener("change", () => {
+      if (state.room) broadcast({ type:"presence", name:$("#singerName").value.trim() || "Room participant" });
+    });
+    $("#audioFile").addEventListener("change", () => {
+      if (state.fileUrl) URL.revokeObjectURL(state.fileUrl);
+      state.fileUrl = null;
+      const file = $("#audioFile").files[0];
+      const audio = $("#audioPlayer");
+      if (!file) {
+        audio.removeAttribute("src");
+        audio.hidden = true;
+        $("#songTitle").textContent = "Keep on Jumping — Demo";
+        $("#trackStatus").textContent = "Original demo backing · no licensed catalog required";
+        return;
+      }
+      state.fileUrl = URL.createObjectURL(file);
+      audio.src = state.fileUrl;
+      audio.hidden = false;
+      $("#songTitle").textContent = file.name.replace(/\.[^.]+$/, "");
+      $("#trackStatus").textContent = "Playing your local file. It is not uploaded or shared.";
+      state.elapsed = 0;
+    });
+    $("#audioPlayer").addEventListener("timeupdate", () => {
+      state.elapsed = $("#audioPlayer").currentTime;
+      const line = [...lyrics].reverse().find(item => state.elapsed >= item[0]);
+      if (line) $("#lyrics").textContent = line[1];
+    });
+    $("#audioPlayer").addEventListener("play", () => {
+      if (state.started) return;
+      state.started = true;
+      $("#startSong").disabled = true;
+      $("#pauseSong").disabled = false;
+      status("Karaoke started.");
+      if (!state.solo) broadcast({ type:"start" });
+    });
+    $("#audioPlayer").addEventListener("pause", () => {
+      if (!state.started) return;
+      pauseSong();
+    });
+    $("#audioPlayer").addEventListener("ended", () => stopSong());
+    window.addEventListener("beforeunload", () => {
+      stopBackingTrack();
+      if (state.mic) state.mic.stream.getTracks().forEach(track => track.stop());
+      if (state.fileUrl) URL.revokeObjectURL(state.fileUrl);
+      if (state.channel) state.channel.close();
+    });
+
+    const linkedRoom = new URL(location.href).searchParams.get("room");
+    if (linkedRoom) enterRoom(linkedRoom.toUpperCase());
+  </script>
+</body>
+</html>
