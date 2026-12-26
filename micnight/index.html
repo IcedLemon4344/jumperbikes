@@ -146,9 +146,10 @@
             <div class="score-card"><span>Finale</span><strong id="finaleScore">--</strong></div>
           </div>
           <div class="battle-controls" id="battleControls" hidden>
-            <label for="scoreRange">Your battle score</label>
+            <p class="soundcloud-note" id="battleScoreStatus" aria-live="polite">Enable the microphone before the round. The score estimates mic activity, not pitch or lyrics accuracy; background music or noise can affect it. Audio stays on this device.</p>
+            <label for="scoreRange">Manual score (optional fallback)</label>
             <input id="scoreRange" type="range" min="0" max="100" value="50">
-            <button class="secondary" id="submitScore">Submit score</button>
+            <button class="secondary" id="submitScore">Submit manual score</button>
           </div>
           <p class="status" id="status" aria-live="polite"></p>
         </div>
@@ -188,7 +189,7 @@
   <script src="qrcode.min.js"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
-    const state = { room:"", participant:"", mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, audioSource:"demo", mic:null, scores:{}, backingTimer:null, backingSource:null, fileUrl:null, soundCloudApiPromise:null, soundCloudWidget:null, soundCloudReadyTimer:null };
+    const state = { room:"", participant:"", mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, audioSource:"demo", mic:null, scores:{}, battleRound:null, soundCloudPlaying:false, backingTimer:null, backingSource:null, fileUrl:null, soundCloudApiPromise:null, soundCloudWidget:null, soundCloudReadyTimer:null };
     const lyrics = [
       [0,"We made this night for everyone"],
       [8,"Step up close and sing it proud"],
@@ -321,10 +322,12 @@
     }
 
     function setMode(mode, sync) {
+      if (state.mode === "battle" && mode !== "battle") finishBattleRound();
       state.mode = mode;
       document.querySelectorAll(".mode-tab").forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
       $("#battle").classList.toggle("active", mode === "battle");
       $("#battleControls").hidden = mode !== "battle";
+      if (mode === "battle" && (state.started || state.soundCloudPlaying)) startBattleRound();
       if (sync) broadcast({ type:"mode", mode });
     }
 
@@ -382,6 +385,7 @@
         status("Playback could not start. Choose another local audio file or use the demo.");
         return;
       }
+      if (state.mode === "battle") startBattleRound();
       $("#startSong").disabled = true;
       $("#pauseSong").disabled = false;
       clearInterval(state.timer);
@@ -400,6 +404,7 @@
       state.started = false;
       clearInterval(state.timer);
       stopBackingTrack();
+      pauseBattleRound();
       $("#startSong").disabled = false;
       $("#pauseSong").disabled = true;
       status("Paused.");
@@ -414,6 +419,7 @@
       state.started = false;
       clearInterval(state.timer);
       stopBackingTrack();
+      finishBattleRound();
       state.elapsed = 0;
       if ($("#audioPlayer").src) $("#audioPlayer").currentTime = 0;
       $("#lyrics").textContent = "We made this night for everyone";
@@ -425,6 +431,8 @@
 
     async function enableMic() {
       if (state.mic) {
+        pauseBattleRound();
+        if (state.mode === "battle") $("#battleScoreStatus").textContent = "Microphone disabled. Automatic scoring is paused.";
         state.mic.stream.getTracks().forEach(track => track.stop());
         cancelAnimationFrame(state.mic.frame);
         state.mic = null;
@@ -450,11 +458,17 @@
             const amplitude = (sample - 128) / 128;
             sum += amplitude * amplitude;
           }
-          $("#micLevel").value = Math.min(100, Math.round(Math.sqrt(sum / samples.length) * 180));
+          const rms = Math.sqrt(sum / samples.length);
+          recordBattleSample(rms, performance.now());
+          $("#micLevel").value = Math.min(100, Math.round(rms * 180));
           state.mic.frame = requestAnimationFrame(meter);
         };
         state.mic = { stream, frame:requestAnimationFrame(meter) };
         $("#micButton").textContent = "Disable microphone";
+        if (state.mode === "battle") {
+          if (state.started || state.soundCloudPlaying) startBattleRound();
+          else $("#battleScoreStatus").textContent = "Microphone ready. Start the song to calculate an automatic score.";
+        }
         status("Microphone level is shown locally and is not transmitted.");
       } catch (error) {
         if (stream) stream.getTracks().forEach(track => track.stop());
@@ -467,6 +481,52 @@
       $("#challengerScore").textContent = state.scores[state.participant] ?? "--";
       const opponent = ids.find(id => id !== state.participant);
       $("#finaleScore").textContent = opponent ? state.scores[opponent] : "--";
+    }
+
+    function recordBattleSample(rms, now) {
+      const round = state.battleRound;
+      if (!round) return;
+      const delta = Math.min(100, Math.max(0, now - round.lastSampleAt));
+      if (round.playing && state.mode === "battle") {
+        round.totalMs += delta;
+        if (rms >= .035) round.activeMs += delta;
+      }
+      round.lastSampleAt = now;
+    }
+
+    function startBattleRound() {
+      if (state.mode !== "battle") return;
+      if (!state.mic) {
+        $("#battleScoreStatus").textContent = "Enable the microphone to calculate your automatic battle score.";
+        return;
+      }
+      if (!state.battleRound) state.battleRound = { activeMs:0, totalMs:0, lastSampleAt:performance.now(), playing:true };
+      else {
+        state.battleRound.playing = true;
+        state.battleRound.lastSampleAt = performance.now();
+      }
+      $("#battleScoreStatus").textContent = "Listening locally. Your score will be calculated when the round ends.";
+    }
+
+    function pauseBattleRound() {
+      if (!state.battleRound) return;
+      state.battleRound.playing = false;
+      state.battleRound.lastSampleAt = performance.now();
+    }
+
+    function finishBattleRound() {
+      if (!state.battleRound) return;
+      const round = state.battleRound;
+      state.battleRound = null;
+      if (round.totalMs < 1000) {
+        $("#battleScoreStatus").textContent = "Round was too short to score. Enable the microphone and sing during a longer round.";
+        return;
+      }
+      const score = Math.round(round.activeMs / round.totalMs * 100);
+      state.scores[state.participant] = score;
+      broadcast({ type:"score", score });
+      renderScores();
+      $("#battleScoreStatus").textContent = "Automatic mic-activity score: " + score + "/100.";
     }
 
     $("#soloRoom").addEventListener("click", () => enterRoom(randomRoomCode(), true));
@@ -579,6 +639,8 @@
       const url = getSoundCloudUrl($("#soundcloudUrl").value);
       if (!url) return;
       if (state.started) stopSong(false);
+      if (state.battleRound) finishBattleRound();
+      state.soundCloudPlaying = false;
       stopBackingTrack();
       state.started = false;
       clearInterval(state.timer);
@@ -619,13 +681,28 @@
         });
         widget.bind(events.PLAY, () => {
           if (state.soundCloudWidget === widget) {
+            state.soundCloudPlaying = true;
+            if (state.mode === "battle") startBattleRound();
             $("#trackStatus").textContent = "Playing in SoundCloud's player.";
             status("Playing in SoundCloud's player.");
           }
         });
+        widget.bind(events.PAUSE, () => {
+          if (state.soundCloudWidget !== widget) return;
+          state.soundCloudPlaying = false;
+          pauseBattleRound();
+        });
+        widget.bind(events.FINISH, () => {
+          if (state.soundCloudWidget !== widget) return;
+          state.soundCloudPlaying = false;
+          finishBattleRound();
+          $("#trackStatus").textContent = "SoundCloud track finished.";
+        });
         widget.bind(events.ERROR, () => {
           if (state.soundCloudWidget !== widget) return;
           clearTimeout(state.soundCloudReadyTimer);
+          state.soundCloudPlaying = false;
+          finishBattleRound();
           $("#trackStatus").textContent = "SoundCloud could not play this link.";
           status("This track may be private, unavailable in your region, or have embedding disabled. Try a public embeddable track.");
           $("#loadSoundCloud").disabled = false;
@@ -652,6 +729,8 @@
       }
     });
     $("#restoreDemo").addEventListener("click", () => {
+      if (state.battleRound) finishBattleRound();
+      state.soundCloudPlaying = false;
       $("#soundcloudPlayer").removeAttribute("src");
       $("#soundcloudPlayer").hidden = true;
       $("#transport").hidden = false;
