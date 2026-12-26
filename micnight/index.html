@@ -62,6 +62,9 @@
     .field { margin:10px 0; }
     .field label { display:block; margin-bottom:6px; color:var(--muted); font-size:12px; font-weight:700; }
     .field input { text-transform:none; }
+    .spotify-link { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 14px; border:1px solid var(--green); border-radius:999px; color:var(--green); font-size:14px; font-weight:700; text-decoration:none; }
+    .spotify-link[hidden] { display:none; }
+    .spotify-note { color:var(--muted); font-size:12px; line-height:1.5; }
     .pairing { margin-top:16px; display:grid; grid-template-columns:140px 1fr; gap:14px; align-items:center; }
     .pairing[hidden] { display:none; }
     #qr { width:140px; height:140px; padding:8px; border:1px solid var(--line); border-radius:12px; background:white; }
@@ -164,6 +167,12 @@
           <div class="field">
             <label for="audioFile">Load your own backing audio (optional)</label>
             <input id="audioFile" type="file" accept="audio/*">
+          </div>
+          <div class="field">
+            <label for="spotifyUrl">Spotify song link (opens Spotify)</label>
+            <input id="spotifyUrl" type="url" placeholder="https://open.spotify.com/track/…" autocomplete="url">
+            <a class="spotify-link" id="spotifyOpen" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Open in Spotify ↗</a>
+            <p class="spotify-note" id="spotifyStatus" aria-live="polite">Spotify opens separately; MicNight does not play or sync Spotify audio.</p>
           </div>
           <div class="pairing">
             <div id="qr" aria-label="QR code for room invite"></div>
@@ -504,6 +513,29 @@
       $("#songTitle").textContent = file.name.replace(/\.[^.]+$/, "");
       $("#trackStatus").textContent = "Playing your local file. It is not uploaded or shared.";
       state.elapsed = 0;
+    });
+    $("#spotifyUrl").addEventListener("input", () => {
+      const input = $("#spotifyUrl").value.trim();
+      const link = $("#spotifyOpen");
+      let safeUrl = null;
+      try {
+        const parsed = new URL(input);
+        if (parsed.protocol === "https:" && parsed.hostname === "open.spotify.com" &&
+            !parsed.port && !parsed.username && !parsed.password &&
+            /^\/(?:intl-[a-z-]+\/)?(?:track|album|playlist|artist|episode|show)\/[a-zA-Z0-9]+\/?$/.test(parsed.pathname)) {
+          safeUrl = parsed;
+        }
+      } catch {}
+      link.hidden = !safeUrl;
+      if (safeUrl) {
+        link.href = safeUrl.href;
+        $("#spotifyStatus").textContent = "Opens in Spotify in a new tab. MicNight does not play or sync this audio.";
+      } else {
+        link.removeAttribute("href");
+        $("#spotifyStatus").textContent = input
+          ? "Paste a valid open.spotify.com track, album, playlist, artist, episode, or show link."
+          : "Spotify opens separately; MicNight does not play or sync Spotify audio.";
+      }
     });
     $("#audioPlayer").addEventListener("timeupdate", () => {
       state.elapsed = $("#audioPlayer").currentTime;
