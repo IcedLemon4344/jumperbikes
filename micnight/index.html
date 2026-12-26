@@ -53,6 +53,7 @@
     .player { width:min(560px,100%); margin:16px auto 0; }
     .player audio { width:100%; }
     .transport { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+    .transport[hidden] { display:none; }
     .transport button { min-height:42px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:white; font-weight:700; }
     .transport .danger { color:#8a2e25; }
     .side { padding:18px; }
@@ -62,9 +63,9 @@
     .field { margin:10px 0; }
     .field label { display:block; margin-bottom:6px; color:var(--muted); font-size:12px; font-weight:700; }
     .field input { text-transform:none; }
-    .spotify-link { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 14px; border:1px solid var(--green); border-radius:999px; color:var(--green); font-size:14px; font-weight:700; text-decoration:none; }
-    .spotify-link[hidden] { display:none; }
-    .spotify-note { color:var(--muted); font-size:12px; line-height:1.5; }
+    .soundcloud-player { width:100%; height:166px; border:0; border-radius:12px; }
+    .soundcloud-player[hidden] { display:none; }
+    .soundcloud-note { color:var(--muted); font-size:12px; line-height:1.5; }
     .pairing { margin-top:16px; display:grid; grid-template-columns:140px 1fr; gap:14px; align-items:center; }
     .pairing[hidden] { display:none; }
     #qr { width:140px; height:140px; padding:8px; border:1px solid var(--line); border-radius:12px; background:white; }
@@ -128,9 +129,10 @@
           <div class="lyrics" id="lyrics" aria-live="polite">We made this night for everyone</div>
           <div class="player" id="player">
             <audio id="audioPlayer" controls preload="metadata" hidden></audio>
+            <iframe class="soundcloud-player" id="soundcloudPlayer" title="SoundCloud player for selected track" loading="lazy" referrerpolicy="no-referrer" allow="autoplay" hidden></iframe>
             <p class="status" id="trackStatus">Original demo backing · no licensed catalog required</p>
           </div>
-          <div class="transport">
+          <div class="transport" id="transport">
             <button id="startSong">Play</button>
             <button id="pauseSong" disabled>Pause</button>
             <button id="stopSong" class="danger">Stop</button>
@@ -169,10 +171,11 @@
             <input id="audioFile" type="file" accept="audio/*">
           </div>
           <div class="field">
-            <label for="spotifyUrl">Spotify song link (opens Spotify)</label>
-            <input id="spotifyUrl" type="url" placeholder="https://open.spotify.com/track/…" autocomplete="url">
-            <a class="spotify-link" id="spotifyOpen" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Open in Spotify ↗</a>
-            <p class="spotify-note" id="spotifyStatus" aria-live="polite">Spotify opens separately; MicNight does not play or sync Spotify audio.</p>
+            <label for="soundcloudUrl">SoundCloud track or set</label>
+            <input id="soundcloudUrl" type="url" placeholder="https://soundcloud.com/artist/track" autocomplete="url">
+            <button class="secondary" id="loadSoundCloud" disabled>Load SoundCloud player</button>
+            <button class="secondary" id="restoreDemo" hidden>Use original demo track</button>
+            <p class="soundcloud-note" id="soundcloudStatus" aria-live="polite">Public tracks or sets only. SoundCloud loads after you click; its privacy practices apply. Lyrics and playback are not synced to room members.</p>
           </div>
           <div class="pairing">
             <div id="qr" aria-label="QR code for room invite"></div>
@@ -185,7 +188,7 @@
   <script src="qrcode.min.js"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
-    const state = { room:"", participant:"", mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, mic:null, scores:{}, backingTimer:null, backingSource:null, fileUrl:null };
+    const state = { room:"", participant:"", mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, audioSource:"demo", mic:null, scores:{}, backingTimer:null, backingSource:null, fileUrl:null };
     const lyrics = [
       [0,"We made this night for everyone"],
       [8,"Step up close and sing it proud"],
@@ -364,6 +367,10 @@
 
     async function startSong(sync = true) {
       if (!state.room) return;
+      if (state.audioSource === "soundcloud") {
+        status("Use the SoundCloud player's controls. Lyrics are not synchronized for SoundCloud tracks.");
+        return;
+      }
       if (state.started) return;
       state.started = true;
       if ($("#audioPlayer").src) state.elapsed = $("#audioPlayer").currentTime;
@@ -400,6 +407,10 @@
     }
 
     function stopSong(sync = true) {
+      if (state.audioSource === "soundcloud") {
+        status("Use the SoundCloud player's controls. Lyrics are not synchronized for SoundCloud tracks.");
+        return;
+      }
       state.started = false;
       clearInterval(state.timer);
       stopBackingTrack();
@@ -496,46 +507,95 @@
       if (state.room) broadcast({ type:"presence", name:$("#singerName").value.trim() || "Room participant" });
     });
     $("#audioFile").addEventListener("change", () => {
+      if (state.started) stopSong(false);
       if (state.fileUrl) URL.revokeObjectURL(state.fileUrl);
       state.fileUrl = null;
+      $("#soundcloudPlayer").removeAttribute("src");
+      $("#soundcloudPlayer").hidden = true;
+      $("#transport").hidden = false;
       const file = $("#audioFile").files[0];
       const audio = $("#audioPlayer");
       if (!file) {
         audio.removeAttribute("src");
         audio.hidden = true;
+        state.audioSource = "demo";
         $("#songTitle").textContent = "Keep on Jumping — Demo";
+        $("#lyrics").textContent = lyrics[0][1];
         $("#trackStatus").textContent = "Original demo backing · no licensed catalog required";
+        $("#restoreDemo").hidden = true;
         return;
       }
       state.fileUrl = URL.createObjectURL(file);
       audio.src = state.fileUrl;
       audio.hidden = false;
+      state.audioSource = "local";
       $("#songTitle").textContent = file.name.replace(/\.[^.]+$/, "");
       $("#trackStatus").textContent = "Playing your local file. It is not uploaded or shared.";
       state.elapsed = 0;
+      $("#lyrics").textContent = lyrics[0][1];
+      $("#restoreDemo").hidden = true;
     });
-    $("#spotifyUrl").addEventListener("input", () => {
-      const input = $("#spotifyUrl").value.trim();
-      const link = $("#spotifyOpen");
-      let safeUrl = null;
+    function getSoundCloudUrl(value) {
       try {
-        const parsed = new URL(input);
-        if (parsed.protocol === "https:" && parsed.hostname === "open.spotify.com" &&
-            !parsed.port && !parsed.username && !parsed.password &&
-            /^\/(?:intl-[a-z-]+\/)?(?:track|album|playlist|artist|episode|show)\/[a-zA-Z0-9]+\/?$/.test(parsed.pathname)) {
-          safeUrl = parsed;
-        }
-      } catch {}
-      link.hidden = !safeUrl;
-      if (safeUrl) {
-        link.href = safeUrl.href;
-        $("#spotifyStatus").textContent = "Opens in Spotify in a new tab. MicNight does not play or sync this audio.";
-      } else {
-        link.removeAttribute("href");
-        $("#spotifyStatus").textContent = input
-          ? "Paste a valid open.spotify.com track, album, playlist, artist, episode, or show link."
-          : "Spotify opens separately; MicNight does not play or sync Spotify audio.";
+        const parsed = new URL(value.trim());
+        const segments = parsed.pathname.split("/").filter(Boolean);
+        const validPath = segments.length === 2 ||
+          (segments.length === 3 && segments[1] === "sets");
+        if (parsed.protocol !== "https:" ||
+            !["soundcloud.com", "www.soundcloud.com"].includes(parsed.hostname) ||
+            parsed.port || parsed.username || parsed.password ||
+            !validPath || segments.some(segment => !/^[a-zA-Z0-9._-]+$/.test(segment))) return "";
+        return "https://soundcloud.com/" + segments.map(encodeURIComponent).join("/");
+      } catch {
+        return "";
       }
+    }
+    $("#soundcloudUrl").addEventListener("input", () => {
+      const validUrl = getSoundCloudUrl($("#soundcloudUrl").value);
+      $("#loadSoundCloud").disabled = !validUrl;
+      $("#soundcloudStatus").textContent = validUrl
+        ? "Ready to load. SoundCloud playback stays in its player; lyrics are not synchronized."
+        : "Paste an HTTPS SoundCloud track or set link. The player loads only after you click.";
+    });
+    $("#loadSoundCloud").addEventListener("click", () => {
+      const url = getSoundCloudUrl($("#soundcloudUrl").value);
+      if (!url) return;
+      if (state.started) stopSong(false);
+      stopBackingTrack();
+      state.started = false;
+      clearInterval(state.timer);
+      if (state.fileUrl) URL.revokeObjectURL(state.fileUrl);
+      state.fileUrl = null;
+      $("#audioFile").value = "";
+      $("#audioPlayer").removeAttribute("src");
+      $("#audioPlayer").hidden = true;
+      $("#transport").hidden = true;
+      state.audioSource = "soundcloud";
+      const widgetUrl = new URL("https://w.soundcloud.com/player/");
+      widgetUrl.searchParams.set("url", url);
+      widgetUrl.searchParams.set("auto_play", "false");
+      widgetUrl.searchParams.set("show_artwork", "true");
+      widgetUrl.searchParams.set("show_comments", "false");
+      widgetUrl.searchParams.set("color", "#245c3b");
+      $("#soundcloudPlayer").src = widgetUrl.toString();
+      $("#soundcloudPlayer").hidden = false;
+      $("#songTitle").textContent = "SoundCloud selection";
+      $("#lyrics").textContent = "Lyrics for SoundCloud tracks are not displayed in MicNight.";
+      $("#trackStatus").textContent = "SoundCloud player loaded. Its privacy practices apply; playback stays in this tab.";
+      $("#restoreDemo").hidden = false;
+      status("Use the SoundCloud player's controls. MicNight does not stream this audio to other participants.");
+    });
+    $("#restoreDemo").addEventListener("click", () => {
+      $("#soundcloudPlayer").removeAttribute("src");
+      $("#soundcloudPlayer").hidden = true;
+      $("#transport").hidden = false;
+      $("#restoreDemo").hidden = true;
+      state.audioSource = "demo";
+      state.elapsed = 0;
+      $("#songTitle").textContent = "Keep on Jumping — Demo";
+      $("#lyrics").textContent = lyrics[0][1];
+      $("#trackStatus").textContent = "Original demo backing · no licensed catalog required";
+      status("Original demo track ready.");
     });
     $("#audioPlayer").addEventListener("timeupdate", () => {
       state.elapsed = $("#audioPlayer").currentTime;
