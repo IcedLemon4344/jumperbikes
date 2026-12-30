@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to Jumper Bikes</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --border: #262b36;
+      --text: #f4f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem 2rem;
+      max-width: 1000px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .brand img {
+      height: 36px;
+      width: auto;
+    }
+
+    nav {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    nav a:hover,
+    nav a.active {
+      color: var(--text);
+    }
+
+    main {
+      flex: 1;
+      max-width: 900px;
+      width: 100%;
+      margin: 2rem auto 4rem;
+      padding: 0 2rem;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 3.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    .hero img {
+      display: block;
+      max-width: 180px;
+      height: auto;
+      margin: 0 auto 1.5rem;
+    }
+
+    h1 {
+      font-size: 2.75rem;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.15rem;
+      max-width: 600px;
+      margin: 0 auto 2rem;
+    }
+
+    .cta-group {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #090d16;
+      font-weight: 700;
+      padding: 0.8rem 1.6rem;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+
+    .btn-secondary {
+      background-color: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      padding: 0.8rem 1.6rem;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+
+    .steps-title {
+      text-align: center;
+      font-size: 1.35rem;
+      margin-bottom: 1.5rem;
+      color: var(--text);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+    }
+
+    .card a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="/" class="brand">
+      <img src="/assets/jumper-bikes.png" alt="Jumper Bikes logo">
+      <span>Jumper Bikes</span>
+    </a>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/welcome" class="active">Welcome</a>
+      <a href="/#projects">Projects</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="badge">New Here? Start Here</span>
+      <img src="/assets/jumper-bikes.png" alt="Jumper Bikes rider illustration">
+      <h1>Welcome to Jumper Bikes</h1>
+      <p>
+        We build browser-based retro arcades, live party web apps, and indie game mods. Grab a controller, host a room, and ride into what's next.
+      </p>
+      <div class="cta-group">
+        <a href="/" class="btn-primary">Go to Main Hub →</a>
+        <a href="/#projects" class="btn-secondary">Browse All Projects</a>
+      </div>
+    </section>
+
+    <h2 class="steps-title">3 Ways to Jump Right In</h2>
+    <section class="grid">
+      <div class="card">
+        <h3>1. Play in Your Browser</h3>
+        <p>Fire up <strong>GitGames</strong> for instant retro arcade action—and keep an eye out for the hidden bonus key.</p>
+        <a href="/#projects">Launch GitGames →</a>
+      </div>
+
+      <div class="card">
+        <h3>2. Host a Karaoke Night</h3>
+        <p>Open <strong>MicNight</strong> to pair devices with a quick room code for solo singing or battle rounds.</p>
+        <a href="/#projects">Open MicNight →</a>
+      </div>
+
+      <div class="card">
+        <h3>3. Check Out Our Mods</h3>
+        <p>Explore our CurseForge releases including <strong>Gaming store</strong> and <strong>Lemonade stand</strong>.</p>
+        <a href="/#projects">See CurseForge Builds →</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    © 2026 Jumper Bikes · And Remember... Keep on jumping!
+  </footer>
+
+</body>
+</html>
