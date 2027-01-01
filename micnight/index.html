@@ -27,6 +27,20 @@
     .room-card { padding:24px; display:flex; flex-direction:column; justify-content:center; }
     .room-card h2 { margin:0 0 16px; }
     .room-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .role-lobby { margin-top:24px; padding:24px; }
+    .role-lobby[hidden],.room[hidden],.hero[hidden] { display:none; }
+    .lobby-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; }
+    .lobby-heading h2 { margin:0; }
+    .lobby-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,.55fr); gap:20px; align-items:center; }
+    .lobby-invite { display:flex; align-items:center; gap:16px; }
+    .lobby-invite-copy { color:var(--muted); line-height:1.6; }
+    #lobbyQr { width:140px; height:140px; flex:none; padding:8px; border:1px solid var(--line); border-radius:12px; background:white; }
+    #lobbyQr img,#lobbyQr canvas { width:124px!important; height:124px!important; }
+    .lobby-players { display:grid; gap:8px; margin:12px 0; padding:0; list-style:none; }
+    .lobby-player { display:flex; justify-content:space-between; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:white; }
+    .lobby-player-status { color:var(--muted); font-size:12px; }
+    .lobby-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+    .lobby-note { color:var(--muted); font-size:13px; line-height:1.6; }
     .primary,.secondary { min-height:46px; border-radius:999px; border:1px solid var(--green); font-weight:750; }
     .primary { background:var(--green); color:white; }
     .secondary { background:white; color:var(--green); }
@@ -115,10 +129,12 @@
       .stage-grid.battle-mode { grid-template-columns:1fr; }
       .room-header { align-items:flex-start; flex-direction:column; }
       .pairing { grid-template-columns:1fr; }
-      #qr { margin:auto; }
+      .lobby-grid { grid-template-columns:1fr; }
+      #qr,#lobbyQr { margin:auto; }
     }
     @media(max-width:600px) {
       .stage.battle-stage { padding:20px 16px; }
+      .lobby-invite { flex-direction:column; text-align:center; }
       .battle-players { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .battle-player:last-child:nth-child(odd) { grid-column:1/-1; }
       .stage.battle-stage .lyric-cue { padding:14px 16px; }
@@ -139,27 +155,72 @@
       <div class="panel intro">
         <p class="eyebrow">Jumper Bikes original</p>
         <h1>Take the <span>mic.</span></h1>
-        <p>Sing solo or open a room with an opt-in code or QR invite. No account, paid API, device fingerprint, or remote media upload is used. Static hosting has no signaling server, so room controls sync only between tabs in the same browser.</p>
+        <p>Sing solo, host a room, or join as a player with an opt-in code or QR invite. No account, paid API, device fingerprint, or remote media upload is used. Static hosting has no signaling server, so lobbies sync only between tabs in the same browser.</p>
       </div>
       <div class="panel room-card">
-        <h2>Start or join a room</h2>
+        <h2>Choose your lobby</h2>
         <div class="room-actions">
           <button class="primary" id="soloRoom">Sing solo</button>
-          <button class="secondary" id="createRoom">Host a room</button>
-          <button class="secondary" id="copyRoom">Copy invite</button>
+          <button class="secondary" id="createRoom">Host lobby</button>
         </div>
         <div class="join-row">
           <input id="roomInput" maxlength="6" aria-label="Room code" placeholder="ROOM CODE" autocomplete="off">
-          <button class="secondary" id="joinRoom">Join</button>
+          <button class="secondary" id="joinRoom">Player lobby</button>
         </div>
         <p class="status" id="lobbyStatus" aria-live="polite"></p>
-        <p class="privacy">Microphone and local media stay on your device. Joining is opt-in by code or QR; this static version syncs room controls between tabs in the same browser only.</p>
+        <p class="privacy">Players join by room code or QR. This static version syncs lobby readiness and room controls between tabs in the same browser only.</p>
       </div>
     </section>
 
-    <section class="room panel" id="room">
+    <section class="role-lobby panel" id="hostLobby" hidden>
+      <div class="lobby-heading">
+        <div><p class="eyebrow">Host lobby</p><h2>Bring your singers together</h2></div>
+        <span class="participants" id="hostLobbyCount">1 participant</span>
+      </div>
+      <div class="lobby-grid">
+        <div>
+          <div class="field">
+            <label for="hostName">Your display name</label>
+            <input id="hostName" maxlength="24" placeholder="Host" autocomplete="nickname">
+          </div>
+          <h3>Players in this lobby</h3>
+          <ul class="lobby-players" id="hostPlayerList" aria-live="polite"></ul>
+          <p class="lobby-note" id="hostLobbyStatus">Share the room code or QR, then start when your players are ready.</p>
+          <div class="lobby-actions">
+            <button class="primary" id="startRoom">Start karaoke</button>
+            <button class="secondary" id="copyLobbyInvite">Copy invite</button>
+            <button class="secondary" id="cancelHostLobby">Cancel</button>
+          </div>
+        </div>
+        <div class="lobby-invite">
+          <div id="lobbyQr" aria-label="QR code for player lobby invite"></div>
+          <div class="lobby-invite-copy"><span class="eyebrow">Room code</span><div class="room-code" id="hostLobbyCode"></div><span>Scan the QR or enter this code in the player lobby.</span></div>
+        </div>
+      </div>
+      <p class="lobby-note">Microphones and audio stay on each device. Without a signaling service, this static site can only show other participants in tabs on the same browser and device.</p>
+    </section>
+
+    <section class="role-lobby panel" id="playerLobby" hidden>
+      <div class="lobby-heading">
+        <div><p class="eyebrow">Player lobby</p><h2>You’re in the room</h2></div>
+        <span class="participants" id="playerLobbyCount">Connecting…</span>
+      </div>
+      <p>Room <strong class="room-code" id="playerLobbyCode"></strong></p>
+      <div class="field">
+        <label for="playerName">Your display name</label>
+        <input id="playerName" maxlength="24" placeholder="Room participant" autocomplete="nickname">
+      </div>
+      <p class="lobby-note" id="playerLobbyStatus">Choose a name and let the host know you’re ready. The host starts the karaoke session.</p>
+      <div class="lobby-actions">
+        <button class="primary" id="playerReady">I’m ready</button>
+        <button class="secondary" id="cancelPlayerLobby">Leave lobby</button>
+      </div>
+      <p class="lobby-note">Room visibility is limited to tabs on the same browser and device in this static version. Microphone access is only requested when you enable it in the session.</p>
+    </section>
+
+    <section class="room panel" id="room" hidden>
       <div class="room-header">
-        <div><span class="eyebrow">Current room</span><div class="room-code" id="roomCode"></div></div>
+        <div><span class="eyebrow" id="roomRoleLabel">Current room</span><div class="room-code" id="roomCode"></div></div>
         <div class="participants" id="participants">1 participant</div>
       </div>
       <div class="stage-grid" id="stageGrid">
@@ -239,7 +300,7 @@
   <script src="qrcode.min.js"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
-    const state = { room:"", participant:"", mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, audioSource:"demo", mic:null, scores:{}, battleRound:null, lyricsRecognition:null, soundCloudPlaying:false, backingTimer:null, backingSource:null, fileUrl:null, soundCloudApiPromise:null, soundCloudWidget:null, soundCloudReadyTimer:null };
+    const state = { room:"", participant:"", role:"", hostId:"", ready:false, readyPeers:new Set(), mode:"karaoke", solo:false, channel:null, storageListener:null, peers:new Map(), started:false, timer:null, elapsed:0, audio:null, audioSource:"demo", mic:null, scores:{}, battleRound:null, lyricsRecognition:null, soundCloudPlaying:false, backingTimer:null, backingSource:null, fileUrl:null, soundCloudApiPromise:null, soundCloudWidget:null, soundCloudReadyTimer:null };
     const lyrics = [
       [0,"We made this night for everyone"],
       [8,"Step up close and sing it proud"],
@@ -268,26 +329,76 @@
       return url.toString();
     }
 
-    function enterRoom(room, solo = false) {
+    function initializeRoom(room, role, solo = false) {
       room = room.toUpperCase().trim();
-      if (!/^[A-Z2-9]{6}$/.test(room)) { status("Use a 6-character room code."); return; }
+      if (!/^[A-Z2-9]{6}$/.test(room)) { status("Use a 6-character room code."); return false; }
       state.room = room;
+      state.role = role;
       state.solo = solo;
       state.participant = randomParticipant();
+      $("#singerName").value = role === "host" ? $("#hostName").value.trim() : $("#playerName").value.trim();
+      state.hostId = "";
+      state.ready = false;
+      state.readyPeers.clear();
+      state.peers.clear();
       history.replaceState({}, "", solo ? location.pathname : roomUrl(room));
-      $("#room").classList.add("active");
-      $("#lobby").style.display = "none";
       $("#roomCode").textContent = solo ? "SOLO SESSION" : room;
       $("#inviteCode").textContent = room;
       document.querySelector(".pairing").hidden = solo;
-      $("#participants").textContent = solo ? "Solo karaoke" : "1 participant";
-      renderScores();
       setupChannel();
-      if (!solo) {
-        broadcast({ type:"join", participant:state.participant, name:$("#singerName").value.trim() || "Room participant" });
-        renderQr();
-      }
-      status(solo ? "Solo session ready. Your session stays on this device." : "Room ready. Invite someone with the QR code or room code.");
+      renderScores();
+      updateParticipants();
+      if (!solo) renderQr();
+      return true;
+    }
+
+    function showScreen(screen) {
+      $("#lobby").hidden = screen !== "home";
+      $("#hostLobby").hidden = screen !== "host";
+      $("#playerLobby").hidden = screen !== "player";
+      $("#room").hidden = screen !== "room";
+      $("#room").classList.toggle("active", screen === "room");
+    }
+
+    function enterRoom(room) {
+      if (!initializeRoom(room, "player")) return;
+      $("#playerLobbyCode").textContent = state.room;
+      $("#playerLobbyStatus").textContent = "Choose a name and let the host know you’re ready. The host starts the karaoke session.";
+      $("#playerReady").disabled = false;
+      showScreen("player");
+      renderScores();
+      broadcast({ type:"join", name:$("#playerName").value.trim() || "Room participant", role:"player" });
+      renderQr();
+    }
+
+    function createHostLobby() {
+      if (!initializeRoom(randomRoomCode(), "host")) return;
+      $("#hostLobbyCode").textContent = state.room;
+      renderHostLobby();
+      showScreen("host");
+    }
+
+    function startRoomSession() {
+      if (state.role === "host" && !state.solo) broadcast({ type:"begin" });
+      $("#roomRoleLabel").textContent = state.solo ? "Current session" : state.role === "host" ? "Host session" : "Player session";
+      showScreen("room");
+      status(state.solo ? "Solo session ready. Your session stays on this device." : "Karaoke session started. Microphone and audio stay on your device.");
+    }
+
+    function returnToLobby() {
+      broadcast({ type:"leave" });
+      if (state.channel) state.channel.close();
+      if (state.storageListener) window.removeEventListener("storage", state.storageListener);
+      state.channel = null;
+      state.storageListener = null;
+      state.room = "";
+      state.participant = "";
+      state.role = "";
+      state.peers.clear();
+      state.readyPeers.clear();
+      state.ready = false;
+      history.replaceState({}, "", location.pathname);
+      showScreen("home");
     }
 
     function setupChannel() {
@@ -322,10 +433,26 @@
       if (message.type === "join") {
         state.peers.set(message.sender, message.name || "Room participant");
         updateParticipants();
-        broadcast({ type:"presence", name:$("#singerName").value.trim() || "Room participant" });
+        broadcast({ type:"presence", name:$("#singerName").value.trim() || "Room participant", role:state.role });
       } else if (message.type === "presence") {
         state.peers.set(message.sender, message.name || "Room participant");
+        if (message.role === "host") state.hostId = message.sender;
         updateParticipants();
+      } else if (message.type === "ready") {
+        state.readyPeers.add(message.sender);
+        updateParticipants();
+      } else if (message.type === "leave") {
+        state.peers.delete(message.sender);
+        state.readyPeers.delete(message.sender);
+        if (message.sender === state.hostId) {
+          state.hostId = "";
+          if (state.role === "player" && !$("#playerLobby").hidden) {
+            $("#playerLobbyStatus").textContent = "The host left the lobby. Wait for them to rejoin or leave this room.";
+          }
+        }
+        updateParticipants();
+      } else if (message.type === "begin" && state.role === "player") {
+        startRoomSession();
       } else if (message.type === "mode") {
         if (message.mode === "karaoke" || message.mode === "battle") setMode(message.mode, false);
       } else if (message.type === "score") {
@@ -348,7 +475,39 @@
     function updateParticipants() {
       const count = 1 + state.peers.size;
       $("#participants").textContent = count + (count === 1 ? " participant" : " participants");
+      $("#hostLobbyCount").textContent = count + (count === 1 ? " participant" : " participants");
+      $("#playerLobbyCount").textContent = state.hostId ? "Host connected" : "Waiting for host";
+      if (state.role === "host") renderHostLobby();
       renderScores();
+    }
+
+    function renderHostLobby() {
+      const list = $("#hostPlayerList");
+      list.replaceChildren();
+      const host = document.createElement("li");
+      host.className = "lobby-player";
+      const hostName = document.createElement("strong");
+      hostName.textContent = $("#singerName").value.trim() || "Host";
+      const hostStatus = document.createElement("span");
+      hostStatus.className = "lobby-player-status";
+      hostStatus.textContent = "Host";
+      host.append(hostName, hostStatus);
+      list.appendChild(host);
+      for (const [id, name] of state.peers) {
+        if (id === state.participant) continue;
+        const player = document.createElement("li");
+        player.className = "lobby-player";
+        const playerName = document.createElement("strong");
+        playerName.textContent = name;
+        const playerStatus = document.createElement("span");
+        playerStatus.className = "lobby-player-status";
+        playerStatus.textContent = state.readyPeers.has(id) ? "Ready" : "Joining";
+        player.append(playerName, playerStatus);
+        list.appendChild(player);
+      }
+      $("#hostLobbyStatus").textContent = state.readyPeers.size
+        ? state.readyPeers.size + (state.readyPeers.size === 1 ? " player is ready." : " players are ready.")
+        : "Share the room code or QR, then start when your players are ready.";
     }
 
     function status(text) {
@@ -357,19 +516,10 @@
     }
 
     function renderQr() {
-      const node = $("#qr");
-      node.replaceChildren();
-      new QRCode(node, { text:roomUrl(state.room), width:124, height:124, correctLevel:QRCode.CorrectLevel.M });
-    }
-
-    async function copyInvite() {
-      if (!state.room) enterRoom(randomRoomCode());
-      if (!state.room || state.solo) return;
-      try {
-        await navigator.clipboard.writeText(roomUrl(state.room));
-        status("Invite link copied.");
-      } catch {
-        status("Clipboard access is unavailable. Share the QR code or room code instead.");
+      for (const selector of ["#qr", "#lobbyQr"]) {
+        const node = $(selector);
+        node.replaceChildren();
+        new QRCode(node, { text:roomUrl(state.room), width:124, height:124, correctLevel:QRCode.CorrectLevel.M });
       }
     }
 
@@ -790,11 +940,41 @@
       $("#battleScoreStatus").textContent = "Automatic lyric-accuracy score: " + score + "/100.";
     }
 
-    $("#soloRoom").addEventListener("click", () => enterRoom(randomRoomCode(), true));
-    $("#createRoom").addEventListener("click", () => enterRoom(randomRoomCode()));
+    $("#soloRoom").addEventListener("click", () => {
+      if (!initializeRoom(randomRoomCode(), "solo", true)) return;
+      startRoomSession();
+    });
+    $("#createRoom").addEventListener("click", createHostLobby);
     $("#joinRoom").addEventListener("click", () => enterRoom($("#roomInput").value));
     $("#roomInput").addEventListener("input", event => event.target.value = event.target.value.toUpperCase().replace(/[^A-Z2-9]/g,""));
-    $("#copyRoom").addEventListener("click", copyInvite);
+    $("#startRoom").addEventListener("click", startRoomSession);
+    $("#cancelHostLobby").addEventListener("click", returnToLobby);
+    $("#cancelPlayerLobby").addEventListener("click", returnToLobby);
+    $("#playerReady").addEventListener("click", () => {
+      state.ready = true;
+      $("#singerName").value = $("#playerName").value.trim() || "Room participant";
+      $("#playerReady").disabled = true;
+      $("#playerLobbyStatus").textContent = "You’re marked ready. Waiting for the host to start.";
+      broadcast({ type:"presence", name:$("#singerName").value, role:"player" });
+      broadcast({ type:"ready" });
+    });
+    $("#hostName").addEventListener("change", () => {
+      $("#singerName").value = $("#hostName").value.trim() || "Host";
+      if (state.room && !state.solo) broadcast({ type:"presence", name:$("#singerName").value, role:"host" });
+      renderHostLobby();
+    });
+    $("#playerName").addEventListener("change", () => {
+      $("#singerName").value = $("#playerName").value.trim() || "Room participant";
+      if (state.room) broadcast({ type:"presence", name:$("#singerName").value, role:"player" });
+    });
+    $("#copyLobbyInvite").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(roomUrl(state.room));
+        $("#hostLobbyStatus").textContent = "Invite link copied.";
+      } catch {
+        $("#hostLobbyStatus").textContent = "Clipboard is unavailable. Share the QR code or room code instead.";
+      }
+    });
     $("#copyCode").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(state.room);
@@ -1029,6 +1209,7 @@
     });
     $("#audioPlayer").addEventListener("ended", () => stopSong());
     window.addEventListener("beforeunload", () => {
+      if (state.room && !state.solo) broadcast({ type:"leave" });
       stopBackingTrack();
       if (state.mic) state.mic.stream.getTracks().forEach(track => track.stop());
       if (state.fileUrl) URL.revokeObjectURL(state.fileUrl);
